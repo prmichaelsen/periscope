@@ -1,0 +1,173 @@
+/* Periscope's default look. Import once:
+ *   import "@prmichaelsen/periscope/styles.css";
+ * Every color, size and radius is a CSS variable on .periscope; set them
+ * on .periscope (or any ancestor) to theme it. Pass `unstyled` to drop
+ * this look and style the data-part attributes yourself. */
+.periscope {
+  --periscope-bg: #ffffff;
+  --periscope-fg: #1c1c1e;
+  --periscope-muted: #6b6b72;
+  --periscope-border: #e2e2e6;
+  --periscope-scrim: rgba(0, 0, 0, 0.4);
+  --periscope-active-bg: #eef1ff;
+  --periscope-active-fg: #1c1c1e;
+  --periscope-accent: #3b5bdb;
+  --periscope-field-bg: #f4f4f6;
+  --periscope-radius: 16px;
+  --periscope-field-radius: 10px;
+  --periscope-row-radius: 8px;
+  --periscope-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --periscope-font-size: 15px;
+  --periscope-field-font-size: 16px;
+  --periscope-row-height: 44px;
+  --periscope-modal-width: 640px;
+  --periscope-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+  --periscope-hint-reach: 3px;
+
+  background: var(--periscope-scrim);
+  font-family: var(--periscope-font);
+  font-size: var(--periscope-font-size);
+  color: var(--periscope-fg);
+}
+
+@media (prefers-color-scheme: dark) {
+  .periscope {
+    --periscope-bg: #1f1f23;
+    --periscope-fg: #f2f2f5;
+    --periscope-muted: #a0a0aa;
+    --periscope-border: #34343a;
+    --periscope-scrim: rgba(0, 0, 0, 0.6);
+    --periscope-active-bg: #2d3350;
+    --periscope-active-fg: #ffffff;
+    --periscope-accent: #8ea2ff;
+    --periscope-field-bg: #2a2a30;
+  }
+}
+
+.periscope[data-layout="sheet"] {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
+}
+.periscope[data-layout="modal"] {
+  padding: max(1rem, env(safe-area-inset-top, 0px)) 1rem max(1rem, env(safe-area-inset-bottom, 0px));
+}
+
+.periscope [data-part="panel"] {
+  background: var(--periscope-bg);
+  color: var(--periscope-fg);
+  border: 1px solid var(--periscope-border);
+  box-shadow: var(--periscope-shadow);
+}
+.periscope[data-layout="sheet"] [data-part="panel"] {
+  border-radius: var(--periscope-radius) var(--periscope-radius) 0 0;
+  border-bottom: 0;
+}
+.periscope[data-layout="modal"] [data-part="panel"] {
+  max-width: var(--periscope-modal-width);
+  border-radius: var(--periscope-radius);
+}
+
+.periscope [data-part="header"] {
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  border-bottom: 1px solid var(--periscope-border);
+}
+.periscope [data-part="title"] {
+  font-weight: 600;
+}
+.periscope [data-part="close"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--periscope-row-radius);
+  background: transparent;
+  color: var(--periscope-muted);
+  cursor: pointer;
+}
+.periscope [data-part="close"]:hover {
+  color: var(--periscope-fg);
+  background: var(--periscope-field-bg);
+}
+
+.periscope [data-part="field"] {
+  padding: 12px;
+}
+.periscope[data-layout="sheet"] [data-part="field"] {
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+}
+.periscope[data-layout="sheet"][data-keyboard="up"] [data-part="field"] {
+  padding-bottom: 12px;
+}
+.periscope[data-layout="modal"] [data-part="field"] {
+  padding-bottom: 4px;
+}
+.periscope [data-part="field"] input {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--periscope-border);
+  border-radius: var(--periscope-field-radius);
+  background: var(--periscope-field-bg);
+  color: inherit;
+  font-family: inherit;
+  outline: none;
+}
+.periscope [data-part="field"] input:focus-visible,
+.periscope [data-part="field"] input:focus {
+  border-color: var(--periscope-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--periscope-accent) 25%, transparent);
+}
+
+.periscope [data-part="body"] {
+  padding: 8px;
+}
+.periscope[data-layout="sheet"] [data-part="list"] {
+  border-bottom: 1px solid var(--periscope-border);
+  padding-bottom: 4px;
+}
+.periscope [data-part="option"] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--periscope-row-height);
+  padding: 0 12px;
+  border-radius: var(--periscope-row-radius);
+  -webkit-tap-highlight-color: transparent;
+}
+.periscope [data-part="option"][data-active] {
+  background: var(--periscope-active-bg);
+  color: var(--periscope-active-fg);
+}
+.periscope [data-part="empty"] {
+  padding: 12px;
+  color: var(--periscope-muted);
+}
+
+.periscope [data-part="scroll-hint"] {
+  height: 44px;
+  background: linear-gradient(to bottom, var(--periscope-bg), transparent);
+  color: var(--periscope-muted);
+}
+.periscope [data-part="scroll-hint"][data-edge="bottom"] {
+  background: linear-gradient(to top, var(--periscope-bg), transparent);
+}
+@keyframes periscope-hint {
+  from { transform: translateY(0); }
+  to { transform: translateY(calc(-1 * var(--periscope-hint-reach))); }
+}
+@keyframes periscope-hint-down {
+  from { transform: translateY(0); }
+  to { transform: translateY(var(--periscope-hint-reach)); }
+}
+.periscope [data-part="scroll-hint-icon"] {
+  animation: periscope-hint 0.8s ease-in-out infinite alternate;
+}
+.periscope [data-part="scroll-hint-icon"][data-edge="bottom"] {
+  animation-name: periscope-hint-down;
+}
+@media (prefers-reduced-motion: reduce) {
+  .periscope [data-part="scroll-hint-icon"] {
+    animation: none;
+  }
+}

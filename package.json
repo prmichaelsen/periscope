@@ -1,0 +1,62 @@
+{
+  "name": "@prmichaelsen/periscope",
+  "version": "0.1.0",
+  "description": "Periscope: a drop-up typeahead for React. On a phone the search field sits at the bottom of a sheet and results stack upward from it; on desktop it is a modal.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./styles.css": "./dist/styles.css"
+  },
+  "sideEffects": [
+    "*.css"
+  ],
+  "files": [
+    "dist"
+  ],
+  "keywords": [
+    "react",
+    "typeahead",
+    "combobox",
+    "command-palette",
+    "bottom-sheet",
+    "mobile",
+    "search",
+    "periscope"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/prmichaelsen/periscope.git"
+  },
+  "homepage": "https://prmichaelsen.github.io/periscope/",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && cp src/styles.css dist/styles.css",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "demo": "vite",
+    "demo:build": "vite build"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.3.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "packageManager": "pnpm@12.4.2"
+}
