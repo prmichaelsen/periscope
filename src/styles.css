@@ -139,9 +139,40 @@
   background: var(--periscope-active-bg);
   color: var(--periscope-active-fg);
 }
-.periscope [data-part="empty"] {
-  padding: 12px;
+.periscope [data-part="empty"],
+.periscope [data-part="loading"],
+.periscope [data-part="error"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--periscope-row-height);
+  padding: 0 12px;
   color: var(--periscope-muted);
+}
+.periscope [data-part="loading-icon"] {
+  display: inline-flex;
+  animation: periscope-spin 0.9s linear infinite;
+}
+@keyframes periscope-spin {
+  to { transform: rotate(360deg); }
+}
+.periscope [data-part="error-text"] {
+  flex: 1;
+}
+.periscope [data-part="retry"] {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--periscope-border);
+  border-radius: var(--periscope-field-radius);
+  background: var(--periscope-field-bg);
+  color: var(--periscope-fg);
+  font: inherit;
+  font-size: max(16px, var(--periscope-font-size));
+  cursor: pointer;
+}
+.periscope [data-part="retry"]:hover {
+  border-color: var(--periscope-accent);
 }
 
 .periscope [data-part="scroll-hint"] {
@@ -167,7 +198,8 @@
   animation-name: periscope-hint-down;
 }
 @media (prefers-reduced-motion: reduce) {
-  .periscope [data-part="scroll-hint-icon"] {
+  .periscope [data-part="scroll-hint-icon"],
+  .periscope [data-part="loading-icon"] {
     animation: none;
   }
 }

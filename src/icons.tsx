@@ -16,3 +16,4 @@ const svg = {
 export const ChevronUp = () => <svg {...svg}><path d="m18 15-6-6-6 6" /></svg>;
 export const ChevronDown = () => <svg {...svg}><path d="m6 9 6 6 6-6" /></svg>;
 export const CloseIcon = () => <svg {...svg}><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>;
+export const LoaderIcon = () => <svg {...svg}><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>;

@@ -1,6 +1,6 @@
-import { StrictMode, useEffect, useState } from "react";
+import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Periscope, type PeriscopeLayout } from "../src";
+import { type AsyncSource, Periscope, type PeriscopeLayout, wordPrefixMatch } from "../src";
 import "../src/styles.css";
 import "./demo.css";
 import { COMMANDS, type IconName, iconPaths, REGIONS, type Region } from "./data";
@@ -15,7 +15,28 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 }
 
 type Look = "default" | "custom" | "unstyled";
-type Which = "commands" | "regions" | null;
+type Which = "commands" | "regions" | "server" | null;
+type Server = "works" | "fails" | "hangs";
+
+/**
+ * A fake server for the async demo: it answers after 300 to 900ms, so
+ * answers can arrive out of order. "fails" rejects every search; "hangs"
+ * never answers, so the 4 second timeout fires. Typing "error" also fails.
+ */
+function fakeServer(mode: Server): AsyncSource<Region> {
+  return (query, signal) =>
+    new Promise((resolve, reject) => {
+      if (mode === "hangs") return;
+      const t = setTimeout(() => {
+        if (mode === "fails" || query.toLowerCase().includes("error")) reject(new Error("The server answered 503."));
+        else resolve(REGIONS.filter((r) => wordPrefixMatch(r.name, query)));
+      }, 300 + Math.random() * 600);
+      signal.addEventListener("abort", () => {
+        clearTimeout(t);
+        reject(new DOMException("Aborted", "AbortError"));
+      });
+    });
+}
 
 const RECENT = ["inbox", "files", "settings", "calendar", "reports", "profile"];
 
@@ -45,6 +66,8 @@ function App() {
   const [layout, setLayout] = useState<PeriscopeLayout>("auto");
   const [look, setLook] = useState<Look>("default");
   const [picked, setPicked] = useState<string>("");
+  const [server, setServer] = useState<Server>("works");
+  const source = useMemo(() => fakeServer(server), [server]);
 
   // Ctrl K (Cmd K on a Mac) opens the command search.
   useEffect(() => {
@@ -85,6 +108,9 @@ function App() {
           <button type="button" className="big secondary" onClick={() => setWhich("regions")}>
             <Icon name="globe" /> Pick a country
           </button>
+          <button type="button" className="big secondary" onClick={() => setWhich("server")}>
+            <Icon name="cloud" /> Search a server
+          </button>
           <p className="picked" aria-live="polite">{picked ? `You picked: ${picked}` : "Nothing picked yet."}</p>
         </section>
 
@@ -109,6 +135,16 @@ function App() {
               { value: "unstyled", label: "Unstyled" },
             ]}
           />
+          <Segmented<Server>
+            label="Fake server"
+            value={server}
+            onChange={setServer}
+            options={[
+              { value: "works", label: "Works" },
+              { value: "fails", label: "Fails" },
+              { value: "hangs", label: "Hangs" },
+            ]}
+          />
         </section>
 
         <section className="how">
@@ -120,6 +156,11 @@ function App() {
             <li>The keyboard opens only when you tap the field, and the sheet rides on top of it.</li>
             <li>On a wide screen it is a modal with the field on top.</li>
             <li>It is an ARIA combobox: focus stays in the field, Up and Down move the highlight, Enter picks, Escape closes.</li>
+            <li>
+              Suggestions can come from a server. "Search a server" uses a fake one that answers in
+              300 to 900ms: it shows a loading row, then the answer, and on a failure an error with a
+              Retry button. Type "error", or set Fake server to Fails or Hangs, to see the error.
+            </li>
           </ul>
           <p>
             This page uses <code>@prmichaelsen/periscope</code>, a React implementation of the
@@ -150,6 +191,24 @@ function App() {
             <Icon name={c.icon} />
             <span className="row-label">{c.label}</span>
             <span className="row-hint">{c.hint}</span>
+          </>
+        )}
+      />
+
+      <Periscope<Region>
+        {...common}
+        open={which === "server"}
+        title="Server search"
+        placeholder="Search countries on a server"
+        source={source}
+        timeoutMs={4000}
+        getKey={(r) => r.code}
+        getLabel={(r) => r.name}
+        onSelect={(r) => setPicked(r.name)}
+        renderItem={(r) => (
+          <>
+            <span className="code">{r.code}</span>
+            <span className="row-label">{r.name}</span>
           </>
         )}
       />

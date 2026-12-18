@@ -1,6 +1,6 @@
 {
   "name": "@prmichaelsen/periscope",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Periscope: a drop-up typeahead for React. On a phone the search field sits at the bottom of a sheet and results stack upward from it; on desktop it is a modal.",
   "license": "MIT",
   "type": "module",

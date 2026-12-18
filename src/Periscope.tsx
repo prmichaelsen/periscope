@@ -15,6 +15,10 @@
 // the highlighted row and Escape closes. No row is highlighted until the
 // user types; then the first match is, and it is again each time the
 // query changes.
+//
+// With `source` set, suggestions come from an async function instead of
+// `items`: see async-source.ts. The drop-up then also shows a loading
+// state and an error state with a Retry button.
 import {
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -24,7 +28,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { CloseIcon } from "./icons";
+import { type AsyncFailure, type AsyncSource, useAsyncResults } from "./async-source";
+import { CloseIcon, LoaderIcon } from "./icons";
 import { step, type Stack } from "./keyboard";
 import { filterItems, type MatchResult, wordPrefixMatch } from "./match";
 import { ScrollHint } from "./ScrollHint";
@@ -45,8 +50,30 @@ export type RenderState = {
 export interface PeriscopeProps<T> {
   open: boolean;
   onClose: () => void;
-  /** Everything that can be searched. */
-  items: readonly T[];
+  /**
+   * Everything that can be searched. Leave it out when `source` is set;
+   * then it is only the default for `idleItems`.
+   */
+  items?: readonly T[];
+  /**
+   * Fetches suggestions instead of filtering `items`: given the trimmed
+   * query and an AbortSignal, it returns a promise of the items to list,
+   * best first. Called `debounceMs` after the last keystroke; the call is
+   * aborted when the query changes, the dialog closes or `timeoutMs`
+   * passes, and only the answer for the newest query is shown. `match`
+   * is not applied to what it returns; `maxResults` is.
+   */
+  source?: AsyncSource<T>;
+  /** With `source`: milliseconds to wait after a keystroke. Default 150. */
+  debounceMs?: number;
+  /** With `source`: milliseconds before a call is aborted and shown as failed. Default 10000; 0 for none. */
+  timeoutMs?: number;
+  /** With `source`: shown while a search runs. */
+  loadingText?: ReactNode;
+  /** With `source`: shown when a search fails, beside a Retry button. */
+  errorText?: ReactNode | ((failure: AsyncFailure) => ReactNode);
+  /** With `source`: the Retry button's text. */
+  retryText?: ReactNode;
   /** A stable key for each item. */
   getKey: (item: T) => string;
   /** The item's text, for the default match and the screen reader status. */
@@ -61,7 +88,7 @@ export interface PeriscopeProps<T> {
    * query starts a word of the label.
    */
   match?: (item: T, query: string) => MatchResult;
-  /** What to list before the user types. Default: `items`. */
+  /** What to list before the user types. Default: `items`. With `source`, nothing is fetched until the user types. */
   idleItems?: readonly T[];
   /** The most rows to list. Default: all. */
   maxResults?: number;
@@ -116,7 +143,13 @@ const srOnly: CSSProperties = {
 export function Periscope<T>({
   open,
   onClose,
-  items,
+  items = [],
+  source,
+  debounceMs = 150,
+  timeoutMs = 10000,
+  loadingText = "Searching",
+  errorText = (f: AsyncFailure) => (f.timedOut ? "The search took too long." : "The search failed."),
+  retryText = "Retry",
   getKey,
   getLabel,
   onSelect,
@@ -149,9 +182,16 @@ export function Periscope<T>({
   const box = useVisibleBox(open && sheet);
 
   const typed = q.trim() !== "";
-  const results = typed
-    ? filterItems(items, q, match ?? ((item, query) => wordPrefixMatch(getLabel(item), query)), maxResults)
-    : filterItems(idleItems ?? items, "", () => true, maxResults);
+  const { results: remote, retry } = useAsyncResults(source, q, { enabled: open, debounceMs, timeoutMs });
+  // An async answer counts only for the query now in the field.
+  const current = source && typed && remote.query === q.trim() ? remote : undefined;
+  const loading = !!source && typed && (!current || current.status === "loading");
+  const failure = current?.status === "error" ? current.failure : undefined;
+  const results = !typed
+    ? filterItems(idleItems ?? items, "", () => true, maxResults)
+    : source
+      ? current?.status === "done" ? filterItems(current.items, "", () => true, maxResults) : []
+      : filterItems(items, q, match ?? ((item, query) => wordPrefixMatch(getLabel(item), query)), maxResults);
   const active = at >= 0 && at < results.length ? at : -1;
   const activeId = active >= 0 ? optionId(active) : undefined;
 
@@ -219,13 +259,20 @@ export function Periscope<T>({
     } else if (e.key === "Enter" && active >= 0) {
       e.preventDefault();
       pick(results[active]);
+    } else if (e.key === "Enter" && failure) {
+      e.preventDefault();
+      retry();
     }
   };
 
   // Changes with the query only, not when the highlight moves.
   const status = !typed
     ? ""
-    : results.length
+    : loading
+      ? "Searching."
+      : failure
+        ? "The search failed. Enter tries again."
+        : results.length
       ? `${results.length} ${results.length === 1 ? "result" : "results"}. Enter picks ${getLabel(results[0])}.`
       : "Nothing matches.";
 
@@ -311,6 +358,7 @@ export function Periscope<T>({
               aria-label={title}
               data-part="list"
               hidden={results.length === 0}
+              aria-busy={loading || undefined}
               style={{ display: results.length ? "flex" : "none", flexDirection: direction }}
             >
               {results.map((item, i) => (
@@ -332,7 +380,27 @@ export function Periscope<T>({
                 </div>
               ))}
             </div>
-            {typed && results.length === 0 && <div data-part="empty">{emptyText}</div>}
+            {loading && (
+              <div data-part="loading">
+                <span data-part="loading-icon"><LoaderIcon /></span>
+                {loadingText}
+              </div>
+            )}
+            {failure && (
+              <div data-part="error">
+                <span data-part="error-text">{typeof errorText === "function" ? errorText(failure) : errorText}</span>
+                <button
+                  type="button"
+                  data-part="retry"
+                  // Keep the focus (and the phone keyboard) in the field.
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={retry}
+                >
+                  {retryText}
+                </button>
+              </div>
+            )}
+            {typed && !loading && !failure && results.length === 0 && <div data-part="empty">{emptyText}</div>}
           </div>
           {sheet && <ScrollHint target={body} edge="top" />}
         </div>

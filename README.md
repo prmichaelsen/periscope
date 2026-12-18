@@ -309,7 +309,13 @@ sheet or the modal from the screen width, unless `layout` says which.
 |-----------------|----------------------------------------|------------------------|
 | `open`          | `boolean`                              | required               |
 | `onClose`       | `() => void`                           | required               |
-| `items`         | `readonly T[]`                         | required               |
+| `items`         | `readonly T[]`                         | required without `source` |
+| `source`        | `(query, signal) => Promise<readonly T[]>` | none (sync `items`) |
+| `debounceMs`    | `number`                               | `150`                  |
+| `timeoutMs`     | `number` (0: none)                     | `10000`                |
+| `loadingText`   | `ReactNode`                            | `"Searching"`          |
+| `errorText`     | `ReactNode \| (failure) => ReactNode`  | `"The search failed."`, or `"The search took too long."` on a timeout |
+| `retryText`     | `ReactNode`                            | `"Retry"`              |
 | `getKey`        | `(item: T) => string`                  | required               |
 | `getLabel`      | `(item: T) => string`                  | required               |
 | `onSelect`      | `(item: T) => void`                    | required               |
@@ -335,6 +341,46 @@ sheet or the modal from the screen width, unless `layout` says which.
   `items`.
 - `idleItems` is the starting set shown before the user types, for
   example recent pages.
+
+### Async suggestions
+
+Pass `source` instead of `items` when the suggestions come from a
+server. Periscope calls it with the trimmed query and an
+`AbortSignal`, and lists what its promise returns, in that order:
+
+```tsx
+<Periscope
+  open={open}
+  onClose={() => setOpen(false)}
+  source={(query, signal) =>
+    fetch(`/api/cities?q=${encodeURIComponent(query)}`, { signal }).then((r) => r.json())}
+  getKey={(c) => c.id}
+  getLabel={(c) => c.name}
+  onSelect={goTo}
+/>
+```
+
+- **Periscope waits `debounceMs` (150ms) after the last keystroke**
+  before it calls `source`. A change that trims to the same query
+  makes no new call.
+- **Periscope aborts a call** when the query changes, when the field
+  is cleared, when the dialog closes and when `timeoutMs` (10 s)
+  passes. Pass the signal on to `fetch` so the request stops too.
+- **Only the newest query's answer is shown.** An answer for an older
+  query is dropped, even when it arrives last.
+- **The drop-up shows a loading row** from the keystroke until the
+  answer, and no options meanwhile, so Enter cannot pick a row from
+  an older query.
+- **An answer with nothing in it shows `emptyText`.**
+- **A failed call shows `errorText` and a Retry button.** Enter in
+  the field also retries. The close button and Escape work in every
+  state.
+- `match` is not applied to what `source` returns; `maxResults` is.
+  Before the user types, Periscope fetches nothing and lists
+  `idleItems`, if given.
+
+The list API without `source` works as before. The hook behind this,
+`useAsyncResults`, is exported for use in other components.
 
 The package also exports the pieces it is built from: `ScrollHint`
 and `useScrollHint` for any scroll box, `useVisibleBox` for fitting a
@@ -367,7 +413,8 @@ only the inline styles that the layout and the behavior need (the
 fixed scrim, the column-reverse list, the scroll box, the 16px field).
 Every part has a `data-part` attribute to style it by: `panel`,
 `header`, `title`, `close`, `field`, `body`, `list`, `option`,
-`empty`, `foot`, `scroll-hint`, `scroll-hint-chevron` and
+`empty`, `loading`, `loading-icon`, `error`, `error-text`, `retry`,
+`foot`, `scroll-hint`, `scroll-hint-chevron` and
 `scroll-hint-icon`. The highlighted option has `data-active`. The
 root has `data-periscope`, `data-layout` (`sheet` or `modal`) and, in
 the sheet, `data-keyboard` (`up` or `down`).
@@ -398,6 +445,16 @@ python test/e2e/keyboard_gap.py --shots /tmp/periscope-shots
 
 Neither can raise a real iOS keyboard; check on an iPhone too.
 
+The async tests (`test/async.test.tsx`) cover the debounce, the
+aborts, answers that arrive out of order, the loading, empty and
+error states, Retry, and the list API without `source`. A second
+browser check opens the demo's "Search a server" at 390x844, 320x700,
+1440x900, 3440x1440 and 1080x1920 and shows each state:
+
+```sh
+python test/e2e/async_states.py --shots /tmp/periscope-shots
+```
+
 ## Screenshots
 
 <table>
@@ -405,6 +462,14 @@ Neither can raise a real iOS keyboard; check on an iPhone too.
     <td align="center"><img src="screenshots/reflect.png" width="260" alt="A Go to sheet on a phone: a list of pages above a search field at the bottom"><br>Reflect</td>
     <td align="center"><img src="screenshots/demo-phone-scroll-hint.png" width="260" alt="A country list rising from a search field at the bottom, with a chevron at the top showing more rows above"><br>Demo</td>
     <td align="center"><img src="screenshots/demo-phone-typed.png" width="260" alt="The query set, with Settings: theme highlighted above the field"><br>Demo</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/periscope-async-loading-390x844.png" width="260" alt="Server search sheet with a spinner and Searching above the field"><br>Async: loading</td>
+    <td align="center"><img src="screenshots/periscope-async-empty-390x844.png" width="260" alt="Server search sheet showing Nothing matches above the field"><br>Async: empty</td>
+    <td align="center"><img src="screenshots/periscope-async-error-390x844.png" width="260" alt="Server search sheet showing The search failed and a Retry button"><br>Async: error</td>
   </tr>
 </table>
 

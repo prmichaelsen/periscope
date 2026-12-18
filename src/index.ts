@@ -1,5 +1,7 @@
 export { Periscope } from "./Periscope";
 export type { PeriscopeLayout, PeriscopeProps, RenderState } from "./Periscope";
+export { useAsyncResults } from "./async-source";
+export type { AsyncFailure, AsyncOptions, AsyncResults, AsyncSource } from "./async-source";
 export { ScrollHint, useScrollHint } from "./ScrollHint";
 export { hiddenPast, hintShown, HINT_SLACK } from "./scroll";
 export type { ScrollEdge, ScrollMetrics } from "./scroll";
