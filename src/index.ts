@@ -7,5 +7,5 @@ export { step } from "./keyboard";
 export type { ArrowKey, Stack } from "./keyboard";
 export { filterItems, wordPrefixMatch, words } from "./match";
 export type { MatchResult } from "./match";
-export { useVisibleBox, visibleBox } from "./visible-box";
+export { lockPageScroll, useVisibleBox, visibleBox } from "./visible-box";
 export type { VisibleBox } from "./visible-box";

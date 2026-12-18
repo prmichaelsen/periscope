@@ -146,7 +146,15 @@ match at the top).
     shrink the layout viewport, so a sheet fixed to the bottom would
     end up under it; fit the sheet to `window.visualViewport`
     instead. Treat a covered strip of 150px or more as a keyboard, and
-    ignore pinch zoom, which also shrinks the visual viewport.
+    ignore pinch zoom, which also shrinks the visual viewport. Measure
+    again on the visual viewport's resize and scroll, on the window's
+    resize and scroll, and up to a second after the field takes focus:
+    Safari reports the final size late. While the sheet is open, pin
+    the page behind it (`position: fixed` on the body at its scroll
+    offset, put back on close). `overflow: hidden` alone does not stop
+    iOS from scrolling a long page when the field takes focus, and that
+    scroll leaves the sheet floating above the keyboard with the page
+    showing through below it.
 14. The field's text is at least 16px. iOS zooms the page into a field
     whose text is smaller.
 
@@ -374,7 +382,21 @@ pnpm test
 The tests cover the keyboard model (the arrows follow the screen and
 wrap), the upward stacking (the field after the list, best match
 first, column-reverse), the scroll hint (shown while rows are hidden
-above, gone at the top, never in the modal) and the matching rules.
+above, gone at the top, never in the modal), the matching rules, and
+the sheet on the keyboard: with a smaller visual viewport at 390x844,
+the sheet's bottom edge is the visual viewport's bottom, and the page
+behind is pinned while the sheet is open and put back on close.
+
+A browser check runs the same keyboard case on the built demo, in
+WebKit and Chromium (a browser that does not launch is skipped). It
+needs Python with Playwright:
+
+```sh
+pnpm demo:build
+python test/e2e/keyboard_gap.py --shots /tmp/periscope-shots
+```
+
+Neither can raise a real iOS keyboard; check on an iPhone too.
 
 ## Screenshots
 

@@ -49,11 +49,53 @@ export function visibleBox(win: Window = window): VisibleBox {
 }
 
 /**
+ * Stops the page behind from scrolling, and returns the function that
+ * undoes it. `overflow: hidden` on the root alone is not enough on iOS:
+ * when the user taps a field inside a fixed sheet, Safari still scrolls a
+ * page that is taller than the window to bring the field into view, and
+ * the sheet, fitted to the visual viewport before that scroll, is left
+ * floating above the keyboard with the page showing through below it.
+ * So the body is pinned with `position: fixed` at its current scroll
+ * offset (the page does not move), which leaves the document nothing to
+ * scroll; the scroll position is put back when the lock is undone.
+ */
+export function lockPageScroll(): () => void {
+  const root = document.documentElement;
+  const body = document.body;
+  const y = window.scrollY;
+  const x = window.scrollX;
+  const before = {
+    rootOverflow: root.style.overflow,
+    position: body.style.position,
+    top: body.style.top,
+    left: body.style.left,
+    right: body.style.right,
+    width: body.style.width,
+    overflow: body.style.overflow,
+  };
+  root.style.overflow = "hidden";
+  body.style.position = "fixed";
+  body.style.top = `${-y}px`;
+  body.style.left = `${-x}px`;
+  body.style.right = "0";
+  body.style.width = "100%";
+  body.style.overflow = "hidden";
+  return () => {
+    root.style.overflow = before.rootOverflow;
+    body.style.position = before.position;
+    body.style.top = before.top;
+    body.style.left = before.left;
+    body.style.right = before.right;
+    body.style.width = before.width;
+    body.style.overflow = before.overflow;
+    window.scrollTo(x, y);
+  };
+}
+
+/**
  * The visible box, kept current while `active`. Null when inactive, or
  * before the first measure, so the caller falls back to the full window.
- * While active the document behind cannot scroll: iOS would otherwise
- * scroll the page to bring a focused field into view and drag a fixed
- * sheet with it.
+ * While active the document behind cannot scroll (see lockPageScroll).
  */
 export function useVisibleBox(active: boolean): VisibleBox | null {
   const [box, setBox] = useState<VisibleBox | null>(null);
@@ -74,10 +116,11 @@ export function useVisibleBox(active: boolean): VisibleBox | null {
       raf = requestAnimationFrame(measure);
     };
     // iOS reports the new viewport late, after the keyboard has slid up,
-    // so a focus change is measured again at 50ms and 300ms.
+    // and Safari's toolbar can still be moving after that, so a focus
+    // change is measured again at 50, 300, 600 and 1000ms.
     const onFocus = () => {
       queue();
-      timers.push(window.setTimeout(queue, 50), window.setTimeout(queue, 300));
+      for (const ms of [50, 300, 600, 1000]) timers.push(window.setTimeout(queue, ms));
     };
     const viewports: VisualViewport[] = [];
     if (window.visualViewport) viewports.push(window.visualViewport);
@@ -93,11 +136,10 @@ export function useVisibleBox(active: boolean): VisibleBox | null {
       v.addEventListener("scroll", queue);
     }
     window.addEventListener("resize", queue);
+    window.addEventListener("scroll", queue);
     document.addEventListener("focusin", onFocus);
     document.addEventListener("focusout", onFocus);
-    const root = document.documentElement;
-    const before = root.style.overflow;
-    root.style.overflow = "hidden";
+    const unlock = lockPageScroll();
     measure();
     return () => {
       cancelAnimationFrame(raf);
@@ -107,9 +149,10 @@ export function useVisibleBox(active: boolean): VisibleBox | null {
         v.removeEventListener("scroll", queue);
       }
       window.removeEventListener("resize", queue);
+      window.removeEventListener("scroll", queue);
       document.removeEventListener("focusin", onFocus);
       document.removeEventListener("focusout", onFocus);
-      root.style.overflow = before;
+      unlock();
     };
   }, [active]);
   return box;
