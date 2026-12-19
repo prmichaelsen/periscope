@@ -6,6 +6,9 @@ upward from the field, so the best match is the row next to it. More
 rows sit above; the user scrolls up to see them, and types to narrow
 the list down.
 
+[Try the demo](https://prmichaelsen.github.io/periscope/) on a phone
+and on a desktop.
+
 ```
   +---------------------------+
   |            ^              |   scroll hint: more rows above
@@ -262,8 +265,6 @@ input   { font-size: 16px; }
 
 `@prmichaelsen/periscope` builds the pattern as a React component, in
 TypeScript, with no dependencies beyond React 18 or later.
-[Try the demo](https://prmichaelsen.github.io/periscope/) on a phone
-and on a desktop.
 
 ### Install
 
