@@ -93,6 +93,24 @@ describe("the sheet on the keyboard, at 390x844", () => {
     expect(bottomOf(scrim)).toBe(94 + 495);
   });
 
+  it("keeps the full visual height when Safari reports innerHeight as the visual height", () => {
+    // iPhone Safari with the bottom address bar, 2026-12-19: the keyboard
+    // (349px) pans the visual viewport down by its height, and innerHeight
+    // drops to the visual height. Cutting the box to innerHeight took the
+    // keyboard off twice and left a 146px sheet with no room for results.
+    const { scrim, field } = openSheet();
+    act(() => {
+      field.focus();
+      fireEvent.focusIn(field);
+    });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 495 });
+    keyboardUp(495, 349);
+    expect(scrim.style.top).toBe("349px");
+    expect(scrim.style.height).toBe("495px");
+    expect(bottomOf(scrim)).toBe(349 + 495);
+    expect(scrim.dataset.keyboard).toBe("up");
+  });
+
   it("measures again when the window scrolls, not only on viewport events", () => {
     const { scrim } = openSheet();
     vv.height = 495;

@@ -22,14 +22,25 @@ export type VisibleBox = {
 const KEYBOARD_MIN = 150;
 
 export function visibleBox(win: Window = window): VisibleBox {
-  const full = win.innerHeight;
+  // The layout viewport's height. iOS Safari can report innerHeight as the
+  // visual height while the keyboard is up, so the root's clientHeight,
+  // which the keyboard does not change, is used when it is larger.
+  let full = Math.max(win.innerHeight, win.document?.documentElement?.clientHeight ?? 0);
   let top = 0;
   let bottom = full;
   const vv = win.visualViewport;
   // A pinch zoom also shrinks the visual viewport; that is not a keyboard.
   if (vv && Math.abs(vv.scale - 1) < 0.01) {
+    // The box is the visual viewport itself: top offsetTop, height
+    // vv.height. It is not cut to innerHeight. While the keyboard is up,
+    // Safari pans the visual viewport down by about the keyboard's height
+    // and can report innerHeight as the visual height; the cut then took
+    // the keyboard off a second time and left a sheet about 80px tall at
+    // the top of the screen, with no room for results (iPhone Safari with
+    // the bottom address bar, 2026-12-19).
     top = Math.max(top, vv.offsetTop);
-    bottom = Math.min(bottom, vv.offsetTop + vv.height);
+    bottom = vv.offsetTop + vv.height;
+    full = Math.max(full, bottom);
   }
   try {
     const parent = win.parent;
@@ -44,6 +55,8 @@ export function visibleBox(win: Window = window): VisibleBox {
     /* a cross-origin parent: this window's own viewport is all we know */
   }
   top = Math.max(0, Math.round(top));
+  // `full` is not updated for the parent's viewport: a frame's own height
+  // does not change with the keyboard, so `full - height` still measures it.
   const height = Math.max(0, Math.round(bottom) - top);
   return { top, height, keyboard: full - height >= KEYBOARD_MIN };
 }

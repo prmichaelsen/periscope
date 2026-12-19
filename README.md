@@ -148,8 +148,14 @@ match at the top).
     screen the keyboard does not cover. On iOS the keyboard does not
     shrink the layout viewport, so a sheet fixed to the bottom would
     end up under it; fit the sheet to `window.visualViewport`
-    instead. Treat a covered strip of 150px or more as a keyboard, and
-    ignore pinch zoom, which also shrinks the visual viewport. Measure
+    instead: its top is `offsetTop` and its height is `height`. Do not
+    cut it to `window.innerHeight`. While the keyboard is up, Safari
+    pans the visual viewport down by about the keyboard's height and
+    can report `innerHeight` as the visual height, so the cut takes the
+    keyboard off twice and leaves a sheet only as tall as its header,
+    with no room for results. Treat a covered strip of 150px or more
+    as a keyboard, and ignore pinch zoom, which also shrinks the visual
+    viewport. Measure
     again on the visual viewport's resize and scroll, on the window's
     resize and scroll, and up to a second after the field takes focus:
     Safari reports the final size late. While the sheet is open, pin
@@ -442,7 +448,15 @@ needs Python with Playwright:
 ```sh
 pnpm demo:build
 python test/e2e/keyboard_gap.py --shots /tmp/periscope-shots
+python test/e2e/keyboard_pan.py --shots /tmp/periscope-shots
 ```
+
+`keyboard_pan.py` fakes the keyboard the way iPhone Safari reports it:
+the visual viewport 495px tall and panned down by 349px, with
+`innerHeight` reporting 495. In the "Go to" picker and the country
+picker it checks that the field's bottom edge is at the visual
+viewport's bottom, that at least one result row is fully visible above
+the field, and that "united st" shows United States.
 
 Neither can raise a real iOS keyboard; check on an iPhone too.
 
